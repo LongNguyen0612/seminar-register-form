@@ -1,0 +1,11 @@
+# Render Blueprint (repo đơn) — Session 2
+services:
+  - type: web
+    name: seminar-register-form
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"

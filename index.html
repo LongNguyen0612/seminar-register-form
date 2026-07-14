@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Đăng ký — Session 2</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --accent:#CE6A47; --accent-dk:#A54E31; --ink:#181A24; --paper:#FBF7F4;
+    --card:#fff; --gray:#6B6B76; --line:#EADFD8; --danger:#C2433F; --ok:#2EA043;
+    --shadow:0 14px 40px rgba(60,30,20,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Helvetica Neue",Segoe UI,Roboto,sans-serif;background:
+    radial-gradient(1200px 500px at 80% -10%, #F7E9E1 0%, var(--paper) 60%);color:var(--ink);min-height:100vh}
+  .shell{min-height:100vh;display:grid;place-items:center;padding:32px}
+  .card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);width:100%;max-width:460px;overflow:hidden}
+  .card-head{padding:30px 36px 8px}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--accent-dk);text-transform:uppercase}
+  .card-head h1{font-size:27px;margin-top:8px}
+  .card-head p{color:var(--gray);font-size:14px;margin-top:6px}
+  form{padding:14px 36px 34px}
+  label{display:block;font-size:13px;font-weight:600;color:#4b4b55;margin:16px 0 6px}
+  input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;transition:border .15s,box-shadow .15s}
+  input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(206,106,71,.15)}
+  input.bad{border-color:var(--danger);box-shadow:0 0 0 3px rgba(194,67,63,.12)}
+  .fe{color:var(--danger);font-size:12.5px;font-weight:600;margin-top:6px}
+  .btn{width:100%;margin-top:24px;background:var(--accent);color:#fff;border:0;padding:14px;border-radius:13px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .08s,background .15s}
+  .btn:hover{background:var(--accent-dk)} .btn:active{transform:translateY(1px)}
+  .ok{background:#e9f7ec;color:#1E6F2E;border:1px solid #bfe6c8;padding:13px 15px;border-radius:12px;margin-top:18px;font-size:14px;font-weight:600;text-align:center}
+  .meter{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--accent);transition:width .2s,background .2s}
+  .foot{padding:0 36px 26px;color:var(--gray);font-size:12px;text-align:center;line-height:1.6}
+  .foot code{background:#f2e9e4;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState} = React;
+
+function Field({id,label,type,value,onChange,error,placeholder}){
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} data-testid={id} type={type||'text'} value={value}
+             placeholder={placeholder||''} className={error?'bad':''}
+             onChange={e=>onChange(e.target.value)} />
+      {error && <div className="fe" data-testid={"err-"+id}>{error}</div>}
+    </div>
+  );
+}
+
+function App(){
+  const [f,setF]=useState({fullname:'',email:'',password:'',confirm:''});
+  const [errors,setErrors]=useState({});
+  const [ok,setOk]=useState('');
+  const set = k => v => setF(s=>({...s,[k]:v}));
+  const strength = Math.min(100, f.password.length*12);
+
+  const submit = async (e)=>{ e.preventDefault(); setOk(''); setErrors({});
+    const r = await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(f)});
+    if(r.ok){ setOk((await r.json()).message); setF({fullname:'',email:'',password:'',confirm:''}); }
+    else { setErrors((await r.json()).errors || {}); }
+  };
+
+  return (
+    <div className="shell">
+      <div className="card">
+        <div className="card-head">
+          <div className="kicker">Techvify · QA Practice</div>
+          <h1>Tạo tài khoản</h1>
+          <p>Form mục tiêu để sinh & chạy test case theo chuẩn ISTQB.</p>
+        </div>
+        <form onSubmit={submit} noValidate>
+          <Field id="fullname" label="Họ và tên" value={f.fullname} onChange={set('fullname')} error={errors.fullname} placeholder="Nguyễn Văn A" />
+          <Field id="email" label="Email" type="email" value={f.email} onChange={set('email')} error={errors.email} placeholder="ban@example.com" />
+          <Field id="password" label="Mật khẩu (≥ 8 ký tự)" type="password" value={f.password} onChange={set('password')} error={errors.password} placeholder="••••••••" />
+          <div className="meter"><i style={{width:strength+'%',background: strength>=96?'#2EA043':'var(--accent)'}}></i></div>
+          <Field id="confirm" label="Xác nhận mật khẩu" type="password" value={f.confirm} onChange={set('confirm')} error={errors.confirm} placeholder="••••••••" />
+          <button className="btn" data-testid="register-button" type="submit">Đăng ký</button>
+          {ok && <div className="ok" data-testid="success-message">{ok}</div>}
+        </form>
+        <div className="foot">Email đã tồn tại (để test trùng): <code>used@example.com</code></div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
